@@ -1,4 +1,4 @@
-﻿const Task = require('../models/Task');
+const Task = require('../models/Task');
 
 // @desc  Get all tasks
 // @route GET /api/tasks
@@ -27,6 +27,13 @@ const getTaskById = async (req, res) => {
       .populate('createdBy', 'name');
 
     if (!task) return res.status(404).json({ message: 'Task not found' });
+
+    if (req.user.role === 'Talent') {
+      const isAssigned = task.assignedTo && task.assignedTo._id.toString() === req.user._id.toString();
+      if (task.status !== 'Open' && !isAssigned) {
+        return res.status(403).json({ message: 'Not authorized to view this task' });
+      }
+    }
 
     res.json(task);
   } catch (error) {
