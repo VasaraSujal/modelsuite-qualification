@@ -26,31 +26,30 @@ const AdminDashboard = () => {
   const [editTask, setEditTask]     = useState(null);
   const [search, setSearch]         = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+  
+  const [page, setPage]             = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [backendStats, setBackendStats] = useState({ total: 0, open: 0, submitted: 0, approved: 0 });
 
   const loadTasks = async () => {
     try {
-      const { data } = await fetchAllTasks();
-      setTasks(data);
+      const { data } = await fetchAllTasks(page, 10);
+      setTasks(data.tasks);
+      setTotalPages(data.pagination.totalPages);
+      setBackendStats(data.stats);
     } catch {
       alert('Failed to load tasks');
     }
   };
 
   // eslint-disable-next-line
-  useEffect(() => { loadTasks(); }, []);
-
-  const stats = {
-    total:     tasks.length,
-    open:      tasks.filter((t) => t.status === 'Open').length,
-    submitted: tasks.filter((t) => t.status === 'Submitted').length,
-    approved:  tasks.filter((t) => t.status === 'Approved').length,
-  };
+  useEffect(() => { loadTasks(); }, [page]);
 
   const statCards = [
-    { label: 'Total Tasks', value: stats.total,     colorClass: 'stat-card-default', valueColor: '#E5E2E1' },
-    { label: 'Open',        value: stats.open,      colorClass: 'stat-card-blue',    valueColor: '#60A5FA' },
-    { label: 'Submitted',   value: stats.submitted, colorClass: 'stat-card-info',    valueColor: '#60A5FA' },
-    { label: 'Approved',    value: stats.approved,  colorClass: 'stat-card-green',   valueColor: '#34D399' },
+    { label: 'Total Tasks', value: backendStats.total,     colorClass: 'stat-card-default', valueColor: '#E5E2E1' },
+    { label: 'Open',        value: backendStats.open,      colorClass: 'stat-card-blue',    valueColor: '#60A5FA' },
+    { label: 'Submitted',   value: backendStats.submitted, colorClass: 'stat-card-info',    valueColor: '#60A5FA' },
+    { label: 'Approved',    value: backendStats.approved,  colorClass: 'stat-card-green',   valueColor: '#34D399' },
   ];
 
   /* Filter tasks */
@@ -157,6 +156,30 @@ const AdminDashboard = () => {
           </div>
 
           <TasksTable tasks={filteredTasks} onEdit={setEditTask} onRefresh={loadTasks} />
+          
+          {totalPages > 1 && (
+            <div className="flex justify-center items-center gap-4 mt-6">
+              <button
+                disabled={page === 1}
+                onClick={() => setPage(p => Math.max(1, p - 1))}
+                className="px-4 py-2 bg-[#1A1A1A] text-[#E5E2E1] rounded-[8px] text-[13px] font-semibold disabled:opacity-50 cursor-pointer"
+                style={{ border: '1px solid rgba(255,255,255,0.08)' }}
+              >
+                Previous
+              </button>
+              <span className="text-[13px] text-[#6B7280]">
+                Page {page} of {totalPages}
+              </span>
+              <button
+                disabled={page === totalPages}
+                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                className="px-4 py-2 bg-[#1A1A1A] text-[#E5E2E1] rounded-[8px] text-[13px] font-semibold disabled:opacity-50 cursor-pointer"
+                style={{ border: '1px solid rgba(255,255,255,0.08)' }}
+              >
+                Next
+              </button>
+            </div>
+          )}
         </div>
       </main>
 

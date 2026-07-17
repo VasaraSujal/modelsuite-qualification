@@ -5,12 +5,46 @@ const Task = require('../models/Task');
 // @access Admin
 const getAllTasks = async (req, res) => {
   try {
+    const page = parseInt(req.query.page, 10) || 1;
+    const limit = parseInt(req.query.limit, 10) || 10;
+    const skip = (page - 1) * limit;
+    
+    // Aggregation for stats (fastest way to count by status)
+    const statsQuery = await Task.aggregate([
+      { $group: { _id: '$status', count: { $sum: 1 } } }
+    ]);
+    
+    const stats = {
+      total: 0,
+      open: 0,
+      submitted: 0,
+      approved: 0,
+    };
+    
+    statsQuery.forEach(item => {
+      stats.total += item.count;
+      if (item._id === 'Open') stats.open = item.count;
+      if (item._id === 'Submitted') stats.submitted = item.count;
+      if (item._id === 'Approved') stats.approved = item.count;
+    });
+
     const tasks = await Task.find({})
       .populate('assignedTo', 'name email')
       .populate('createdBy', 'name')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit);
 
-    res.json(tasks);
+    res.json({
+      tasks,
+      pagination: {
+        page,
+        limit,
+        totalPages: Math.ceil(stats.total / limit),
+        totalTasks: stats.total
+      },
+      stats
+    });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
