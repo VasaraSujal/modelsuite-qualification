@@ -47,6 +47,19 @@ const getTaskById = async (req, res) => {
 const createTask = async (req, res) => {
   const { title, description, status, assignedTo, dueDate } = req.body;
 
+  if (dueDate) {
+    const selectedDate = new Date(dueDate);
+    if (isNaN(selectedDate.getTime())) {
+      return res.status(400).json({ message: 'Invalid due date' });
+    }
+    const now = new Date();
+    selectedDate.setHours(0, 0, 0, 0);
+    now.setHours(0, 0, 0, 0);
+    if (selectedDate < now) {
+      return res.status(400).json({ message: 'Due date cannot be in the past' });
+    }
+  }
+
   try {
     const task = await Task.create({
       title,
@@ -68,6 +81,19 @@ const createTask = async (req, res) => {
 // @access Admin
 const updateTask = async (req, res) => {
   try {
+    if (req.body.dueDate) {
+      const selectedDate = new Date(req.body.dueDate);
+      if (isNaN(selectedDate.getTime())) {
+        return res.status(400).json({ message: 'Invalid due date' });
+      }
+      const now = new Date();
+      selectedDate.setHours(0, 0, 0, 0);
+      now.setHours(0, 0, 0, 0);
+      if (selectedDate < now) {
+        return res.status(400).json({ message: 'Due date cannot be in the past' });
+      }
+    }
+
     const task = await Task.findById(req.params.id);
     if (!task) return res.status(404).json({ message: 'Task not found' });
     // including internal fields like createdBy or __v
